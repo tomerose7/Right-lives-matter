@@ -107,6 +107,7 @@ dialog .call{width:100%;border:0;font:inherit;font-weight:900;cursor:pointer}
    <ol>
     <li><span>אל תתנגדו פיזית.</span></li>
     <li><span><b>"אני רוצה להתייעץ עם עורך דין."</b></span></li>
+    <li><span>אל תסכימו לסניגוריה ציבורית לפני שדיברתם איתנו.</span></li>
     <li><span>אל תגידו כלום לאף אחד עד שמגיע עורך דין.</span></li>
     <li><span>אל תחתמו על מה שלא הבנתם.</span></li>
    </ol>
@@ -146,7 +147,7 @@ dialog .call{width:100%;border:0;font:inherit;font-weight:900;cursor:pointer}
 
 <div class="bar off"><a class="call" href="tel:" data-tel>חיוג למוקד</a></div>
 
-<dialog id="howto"><h3>התקנת האפליקציה</h3><ol id="steps"></ol><button class="call" type="button" onclick="this.closest('dialog').close()">הבנתי</button></dialog>
+<dialog id="howto"><h3>התקנת האפליקציה</h3><ol id="steps"></ol><button class="call" type="button" id="ok">הבנתי</button></dialog>
 
 <script>
 {
@@ -165,17 +166,24 @@ dialog .call{width:100%;border:0;font:inherit;font-weight:900;cursor:pointer}
  const inst = document.getElementById('inst'), dlg = document.getElementById('howto'), steps = document.getElementById('steps');
  const installed = matchMedia('(display-mode: standalone)').matches || navigator.standalone;
  const ios = /iphone|ipad|ipod/i.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+ const ok = document.getElementById('ok');
  let prompt = null;
  if (!installed) inst.hidden = false;
- addEventListener('beforeinstallprompt', e => { e.preventDefault(); prompt = e; });
+ addEventListener('beforeinstallprompt', e => { e.preventDefault(); prompt = e; ok.textContent = 'התקנה'; });
  addEventListener('appinstalled', () => { inst.hidden = true; });
- inst.addEventListener('click', async () => {
-  if (prompt) { prompt.prompt(); await prompt.userChoice; prompt = null; return; }
+ const install = async () => { const p = prompt; prompt = null; ok.textContent = 'הבנתי'; p.prompt(); await p.userChoice; };
+ ok.addEventListener('click', () => { dlg.close(); if (prompt) install(); });
+ const showSteps = () => {
   steps.innerHTML = ios
    ? '<li>לחצו על כפתור <b>השיתוף</b> (ריבוע עם חץ למעלה) בתחתית ספארי</li><li>בחרו <b>הוספה למסך הבית</b></li><li>לחצו <b>הוספה</b></li>'
    : '<li>פתחו את <b>תפריט הדפדפן</b> (שלוש הנקודות)</li><li>בחרו <b>התקנת אפליקציה</b> או <b>הוספה למסך הבית</b></li><li>אשרו את ההתקנה</li>';
-  dlg.showModal();
- });
+  if (!dlg.open) dlg.showModal();
+ };
+ inst.addEventListener('click', () => prompt ? install() : showSteps());
+ // קישור ישיר להתקנת האפליקציה: right-lives-matter.co.il/#app
+ const fromLink = () => { if (location.hash === '#app' && !installed) showSteps(); };
+ addEventListener('hashchange', fromLink);
+ fromLink();
 }
 </script>
 </body></html>
